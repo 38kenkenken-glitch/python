@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Showcase</title>
+    
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <link rel="stylesheet" href="css/indexDesign.css">
+
+    <script>
+        $(document).ready(function() {
+            // 请求类别信息并填充下拉菜单
+            $.ajax({
+                type: "GET",
+                url: "http://localhost:5000/get_categories", // 替换为获取类别列表的API端点
+                success: function(response) {
+                    populateCategories(response.categories);
+                    loadFoods("all"); // 加载默认类别的食物信息
+                },
+                error: function(error) {
+                    console.error("Error loading categories:", error);
+                }
+            });
+
+            function populateCategories(categories) {
+                const categoryFilter = $("#categoryFilter");
+
+                // 添加“全部”选项
+                categoryFilter.append($("<option>").val("all").text("全部"));
+
+                // 添加类别选项
+                categories.forEach(category => {
+                    categoryFilter.append($("<option>").val(category).text(category));
+                });
+
+                 // 监听下拉菜单的选择变化事件
+                categoryFilter.change(function() {
+                    const selectedCategory = $(this).val();
+                    loadFoods(selectedCategory);
+                });
+
+                // 默认加载全部食物信息
+                loadFoods("all");
+            }
+
+            // 加载指定类别的食物信息
+            function loadFoods(category) {
+                $.ajax({
+                    type: "POST",
+                    url: "http://localhost:5000/show_food", // 替换为你的API端点
+                    data: { category: category },
+                    success: function(response) {
+                        displayFoods(response.food_info);
+                    },
+                    error: function(error) {
+                        console.error("Error loading food data:", error);
+                    }
+                });
+            }
+
+            function displayFoods(foods) {
+                const foodContainer = $("#foodContainer");
+                foodContainer.empty(); // 清空之前的内容
+
+                foods.forEach(food => {
+                    const foodElement = $("<div>").addClass("col-md-6 mb-4"); // Bootstrap栅格，占用1/3的列宽
+
+                    const cardElement = $("<div>").addClass("card");
+
+                    const imageElement = $("<img>").attr({
+                        src: food.food_image,
+                        alt: food.food_name
+                    }).addClass("card-img-top img-fluid food-image");
+                    cardElement.append(imageElement);
+
+                    const cardBody = $("<div>").addClass("card-body");
+
+                    const nameElement = $("<h5>").addClass("card-title").text(food.food_name);
+                    cardBody.append(nameElement);
+
+                    const priceElement = $("<p>").addClass("card-text").text("价格：RM" + food.food_price);
+                    cardBody.append(priceElement);
+
+                    cardElement.append(cardBody);
+                    foodElement.append(cardElement);
+                    foodContainer.append(foodElement);
+                });
+            }
+
+                        
+        });    
+    </script>
+</head>
+<body>
+    <!-- 筛选表单 -->
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-4">
+                <form id="filterForm">
+                    <div class="form-group">
+                        <label for="categoryFilter">选择类别：</label>
+                        <select class="form-control" id="categoryFilter"></select>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- 食物信息显示容器 -->
+    <div class="container mt-4">
+        <div class="row" id="foodContainer"></div>
+    </div>
+</body>
+</html>
